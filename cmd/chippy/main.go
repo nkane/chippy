@@ -37,6 +37,7 @@ func main() {
 		nessyBinary = flag.String("nessy-binary", "", "path to the nessy binary (overrides $PATH lookup + chippy-sibling fallback)")
 		textBufCap  = flag.Int("text-buf-cap", peripheral.DefaultTextOutputCap, "TextOutput ($F001) buffer cap in bytes; 0 = unbounded")
 		aciaBase    = flag.String("acia", "", "map a 6551 ACIA (serial UART) at this base address, e.g. $5000 (the Ben Eater kit convention); empty = off. Coexists with the $F001/$F004 devices.")
+		viaBase     = flag.String("via", "", "map a 6522 VIA (ports, timers, shift register) at this base address, e.g. $6000 (the Ben Eater kit convention); empty = off. Timer/CA/CB interrupts reach the CPU IRQ line.")
 		theme       = flag.String("theme", "", "color palette: default (Catppuccin Mocha) | mocha | macchiato | frappe | latte | neon | protan | tritan | mono. NO_COLOR=1 forces mono.")
 		traceReplay = flag.String("trace-replay", "", "open a prior trace file in replay mode (step keys scroll through recorded frames; CPU stays paused)")
 		traceDiff   = flag.String("diff", "", "with -trace-replay: load a second trace and mark the first cycle where the two runs diverge (press d to toggle the side-by-side view)")
@@ -126,9 +127,26 @@ func main() {
 		}
 	}
 
+	var via *peripheral.VIA
+	if *viaBase != "" {
+		base, err := parseHex16(*viaBase)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "chippy: -via %q: %v\n", *viaBase, err)
+			os.Exit(2)
+		}
+		via = peripheral.NewVIA(base)
+		if err := mmio.Register(via); err != nil {
+			fmt.Fprintln(os.Stderr, "register via:", err)
+			os.Exit(1)
+		}
+	}
+
 	c := cpu.NewVariant(mmio, variant)
 	if acia != nil {
 		acia.SetIRQ(c) // receiver interrupts reach the CPU IRQ line
+	}
+	if via != nil {
+		via.SetIRQ(c)
 	}
 
 	tracer := cpu.NewFileTracer()
@@ -247,6 +265,7 @@ func main() {
 		WithTextOutput(textOut).
 		WithKeyboard(keyIn).
 		WithACIA(acia).
+		WithVIA(via).
 		WithTracer(tracer).
 		WithHistoryPath(tui.DefaultHistoryPath()).
 		WithRunOnStart(*runOnStart).
@@ -272,7 +291,7 @@ func main() {
 }
 
 // parseHex16 parses a 16-bit address written as `$XXXX`, `0xXXXX`, or bare
-// hex `XXXX`. Used by -acia.
+// hex `XXXX`. Used by -acia and -via.
 func parseHex16(s string) (uint16, error) {
 	s = strings.TrimSpace(s)
 	s = strings.TrimPrefix(s, "$")

@@ -228,6 +228,11 @@ type Model struct {
 	// to its RX queue (alongside Keyboard if both are wired).
 	ACIA *peripheral.ACIA
 
+	// VIA is an optional 6522 (the Ben Eater kit's I/O chip). Its timers tick
+	// through the bus Ticker chain; the TUI only snapshots it for rewind and
+	// dumps its registers via :via.
+	VIA *peripheral.VIA
+
 	// Optional CPU execution tracer. The CPU does the actual logging; the
 	// Model holds a reference so `:trace on/off [path]` can flip it at
 	// runtime and so quit can flush the buffer.
@@ -480,6 +485,13 @@ func (m Model) WithKeyboard(k *peripheral.KeyboardInput) Model {
 // be registered with the MMIO bus; this only wires display + input.
 func (m Model) WithACIA(a *peripheral.ACIA) Model {
 	m.ACIA = a
+	return m
+}
+
+// WithVIA attaches a 6522 VIA for rewind snapshots and the :via dump. The
+// peripheral must already be registered with the MMIO bus.
+func (m Model) WithVIA(v *peripheral.VIA) Model {
+	m.VIA = v
 	return m
 }
 
@@ -1137,7 +1149,7 @@ func (m *Model) maybeKeyframe() {
 // base MMIO address as `"$XXXX"` so restore can route bytes back to
 // the right device.
 func (m *Model) captureperipherals(s *cpu.Snapshot) {
-	if m.TextOut == nil && m.Keyboard == nil && m.ACIA == nil {
+	if m.TextOut == nil && m.Keyboard == nil && m.ACIA == nil && m.VIA == nil {
 		return
 	}
 	s.Peripherals = map[string][]byte{}
@@ -1149,6 +1161,9 @@ func (m *Model) captureperipherals(s *cpu.Snapshot) {
 	}
 	if m.ACIA != nil {
 		s.Peripherals[fmt.Sprintf("$%04X", m.ACIA.Base)] = m.ACIA.Snapshot()
+	}
+	if m.VIA != nil {
+		s.Peripherals[fmt.Sprintf("$%04X", m.VIA.Base)] = m.VIA.Snapshot()
 	}
 }
 
@@ -1171,6 +1186,11 @@ func (m *Model) restoreperipherals(s cpu.Snapshot) {
 	if m.ACIA != nil {
 		if state, ok := s.Peripherals[fmt.Sprintf("$%04X", m.ACIA.Base)]; ok {
 			m.ACIA.Restore(state)
+		}
+	}
+	if m.VIA != nil {
+		if state, ok := s.Peripherals[fmt.Sprintf("$%04X", m.VIA.Base)]; ok {
+			m.VIA.Restore(state)
 		}
 	}
 }
@@ -1661,6 +1681,7 @@ func helpPages() [][]helpSection {
 				{":da X", "pin disassembly to addr/$BB:XXXX/symbol (65816 banks, #520)"},
 				{":pc X", "set CPU PC"},
 				{":abort", "assert a 65816 ABORT (serviced at next step, #518)"},
+				{":via", "dump 6522 VIA registers (ports, T1/T2, IFR/IER; needs -via)"},
 				{":run X", "run until addr (one-shot bp + go)"},
 				{":watch X [byte|word] [xN] [label]", "add value watch (xN expands an array; also :watch reg <name>)"},
 				{":watch X as {f:byte,g:word}", "struct overlay: named member rows at X+offset (#409)"},

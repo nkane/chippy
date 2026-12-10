@@ -28,6 +28,7 @@ var defaultVerbs = func() []string {
 		"textsave",
 		"theme",
 		"dap",
+		"via",
 		"help", "?",
 		"q", "quit",
 	}
