@@ -205,7 +205,8 @@ func killChild(cmd *exec.Cmd) error {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	select {
-	case <-done:
+	case err := <-done:
+		_ = err // the SIGINT-induced exit status is expected, not a failure
 		return nil
 	case <-time.After(2 * time.Second):
 		return cmd.Process.Kill()
