@@ -41,7 +41,9 @@ Plenty of 6502 emulators exist. chippy's pitch is **debugger-first**:
 - **MMIO peripherals you can poke from BASIC-era ROMs.** Apple-1 style
   TextOutput at $F001 and KeyboardInput at $F004/$F005 ship out of the
   box; a 6551 ACIA (serial UART with receiver interrupts) wires in with
-  `-acia $5000` — the Ben Eater kit address. The 6522 VIA is next.
+  `-acia $5000` — the Ben Eater kit address. A 6522 VIA core
+  (`peripheral.VIA`: ports + DDR, T1/T2 timers, shift register, CA/CB
+  interrupts) is available to Go embedders; its `-via` flag is next (#541).
 - **Real 6502 + 65C02 compliance.** Klaus Dormann's functional tests pass
   end-to-end for both variants; an exhaustive BCD sweep covers every
   ADC/SBC input combination.

@@ -51,6 +51,50 @@ func TestMMIOHelloDemo_E2E(t *testing.T) {
 	}
 }
 
+// TestMMIOVIATimerIRQ_E2E runs a 6522 T1 free-run interrupt loop through
+// MMIO: the per-instruction Ticker fan-out advances the timer and the VIA
+// drives the CPU IRQ line via IRQSink.
+//
+//	$8000: LDA #$40 / STA $600B  ; ACR: T1 free-run
+//	       LDA #$C0 / STA $600E  ; IER: enable T1
+//	       LDA #$64 / STA $6004  ; T1 latch low = 100
+//	       LDA #$00 / STA $6005  ; T1 latch high, start (period 102)
+//	       CLI
+//	idle:  NOP / JMP idle
+//	$9000: INC $10 / BIT $6004 / RTI  ; count, ack T1
+func TestMMIOVIATimerIRQ_E2E(t *testing.T) {
+	ram := cpu.NewRAM()
+	ram.Load(0x8000, []byte{
+		0xA9, 0x40, 0x8D, 0x0B, 0x60,
+		0xA9, 0xC0, 0x8D, 0x0E, 0x60,
+		0xA9, 0x64, 0x8D, 0x04, 0x60,
+		0xA9, 0x00, 0x8D, 0x05, 0x60,
+		0x58,
+		0xEA, 0x4C, 0x15, 0x80,
+	})
+	ram.Load(0x9000, []byte{0xE6, 0x10, 0x2C, 0x04, 0x60, 0x40})
+	ram.Load(cpu.VecReset, []byte{0x00, 0x80})
+	ram.Load(cpu.VecIRQ, []byte{0x00, 0x90})
+
+	mmio := cpu.NewMMIO(ram)
+	via := peripheral.NewVIA(0x6000)
+	if err := mmio.Register(via); err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	c := cpu.New(mmio)
+	via.SetIRQ(c)
+
+	start := c.Cycles
+	for c.Cycles-start < 1100 && !c.Halted {
+		c.Step()
+	}
+	// ~1073 cycles after the T1 start at period 102 -> 10 timeouts; allow
+	// one either side for instruction-boundary recognition.
+	if n := ram.Read(0x10); n < 9 || n > 11 {
+		t.Fatalf("T1 IRQs serviced = %d, want ~10", n)
+	}
+}
+
 // TestMMIOKeyboard_E2E uses a tiny inline program to verify the keyboard
 // status/data path through MMIO without depending on an assembled .bin.
 //
