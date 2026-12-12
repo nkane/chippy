@@ -35,6 +35,9 @@ A PR that adds a feature without updating its docs is incomplete. Reviewers will
 - `golangci-lint run ./...`
 - Persistence files (`~/.chippy/state-<rom>.json`) follow the v1 freeze contract in [`docs/state-format.md`](docs/state-format.md). v1 writers include `schemaVersion: 1`. New fields stay optional inside v1.x; semantic changes or removals require bumping `StateSchemaVersion` + a migration. The `TestLoadState_GoldenV1` test pins `internal/tui/testdata/state-v1.json` — update both whenever the format changes.
 
+## Go toolchain in CI
+CI, Pages and release all install Go from `go.mod` (`go-version-file: go.mod`; `setup-go` uses the `toolchain` directive, falling back to `go`). Never float to `go-version: 'stable'`: golangci-lint is pinned in `ci.yml` and can't read a newer Go's export data, so a floating Go breaks lint on unrelated PRs (#544/#545/#547). Bump the `toolchain` line and the golangci-lint `version` **together, in one PR**. `ci.yml` also runs weekly on a `schedule` so drift shows up even when the repo is idle.
+
 ## Code style
 - No comments explaining WHAT well-named code already says. Only non-obvious WHY.
 - No backwards-compat shims for in-tree code I control. Just change it.
