@@ -29,6 +29,7 @@ type Snapshot struct {
 	PC             uint16
 	Cycles         uint64
 	Halted         bool
+	Waiting        bool
 
 	extraCycles int
 	irqLine     bool
@@ -54,6 +55,7 @@ func (c *CPU) Snapshot(ram *RAM) Snapshot {
 		PC:          c.PC,
 		Cycles:      c.Cycles,
 		Halted:      c.Halted,
+		Waiting:     c.Waiting,
 		extraCycles: c.extraCycles,
 		irqLine:     c.irqLine,
 		nmiPending:  c.nmiPending,
@@ -70,6 +72,7 @@ func (c *CPU) Restore(s Snapshot, ram *RAM) {
 	c.PC = s.PC
 	c.Cycles = s.Cycles
 	c.Halted = s.Halted
+	c.Waiting = s.Waiting
 	c.extraCycles = s.extraCycles
 	c.irqLine = s.irqLine
 	c.nmiPending = s.nmiPending

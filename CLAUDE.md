@@ -43,7 +43,7 @@ A PR that adds a feature without updating its docs is incomplete. Reviewers will
 
 ## Load-bearing invariants (don't break without flagging)
 - CMOS opcode table init relies on Go `init()` lex order: `opcodes.go` < `opcodes_cmos.go` < `opcodes_illegal.go`. Renaming these files breaks the CMOS table.
-- `cpu.Step()` services interrupts at the instruction boundary, then executes one opcode. Returns total cycles (incl. branch extras via `extraCycles` and interrupt service).
+- `cpu.Step()` services interrupts at the instruction boundary, then executes one opcode. Returns total cycles (incl. branch extras via `extraCycles` and interrupt service). Every Step that elapses cycles hands them to the bus `Ticker` via `tickBus` (opcodes, interrupt service, 65816, WAI idle); the NES per-cycle path ticks per access instead. WAI sets `Waiting` (clock keeps running, 1 cycle/Step), not `Halted` — run loops must keep stepping through it.
 - MMIO bus chain: `CPU → tui.WBus → cpu.MMIO → cpu.RAM`. The loader and reset-vector helpers write directly to `RAM`, deliberately bypassing MMIO.
 
 ## When in doubt

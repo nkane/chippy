@@ -62,8 +62,8 @@ func main() {
 		0xA9, hi(period),
 		0x8D, lo(viaT1CH), hi(viaT1CH), // sta T1C-H    ; load + start
 		0x58, // cli
-		// idle ($801F): not `jmp *` (the halt heuristic) and not `wai` — a
-		// halted CPU stops ticking peripherals (#542).
+		// idle ($801F): not `jmp *` (the halt heuristic stops the clock) and
+		// not `wai` ($CB is not WAI on the default NMOS core).
 		0xEA,                                             // nop
 		0x4C, lo(origin + idleOff), hi(origin + idleOff), // jmp idle
 		// irq ($8023):
