@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Weekly run on main so an idle repo can't hide toolchain drift (#547).
+  schedule:
+    - cron: '0 12 * * 1'
 
 permissions:
   contents: read
@@ -22,7 +25,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: go mod download
@@ -52,7 +55,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: golangci-lint
@@ -69,7 +72,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: Assemble Klaus interrupt test ROM (cc65)
@@ -94,7 +97,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: Run Wolfgang Lorenz CPU subset
@@ -109,7 +112,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       # Tom Harte's 6502 set is ~1 GB; cache it keyed on the pinned commit so
@@ -202,7 +205,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: Run DAP end-to-end stdio session
@@ -217,7 +220,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: Run exhaustive decimal-mode test (Bruce Clark Appendix B)
@@ -232,7 +235,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: Run perf gate
@@ -247,7 +250,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: Install govulncheck
@@ -265,7 +268,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: Build chippy.wasm
@@ -296,7 +299,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: Install ttyd + ffmpeg + cc65 (vhs deps + ROM builder)
@@ -377,7 +380,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 'stable'
+          go-version-file: go.mod
           cache: true
 
       - name: Install cc65 toolchain
