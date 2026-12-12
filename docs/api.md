@@ -42,14 +42,17 @@ builds against:
 - `Peripheral` — a `Bus`-attached device claiming an address range
   (`Range() (lo, hi uint16)` + `Read` / `Write`). Registered on `MMIO`.
 - `Ticker` — `Tick(cycles int)`; optional on a `Bus` / `Peripheral`.
-  `Step()` calls it with each instruction's cycle delta so time-based
-  devices (PPU, APU, timers) advance. The basis for nessy's PPU/APU.
+  `Step()` calls it with every elapsed cycle delta (opcodes, interrupt
+  service, 65816 instructions, WAI idle cycles) so time-based devices
+  (PPU, APU, timers) advance. The basis for nessy's PPU/APU.
 - `Variant` — `VariantNMOS` | `VariantCMOS65C02` | `VariantNES`; picks
   the opcode table.
 
 **Core types**:
 
 - `CPU` — registers (`A,X,Y,SP,P,PC,Cycles`), `Step() int`, `Reset()`,
+  `Halted` (self-jump / STP: Step elapses nothing) vs `Waiting` (WAI:
+  each Step burns one idle cycle until an interrupt wakes it),
   interrupt lines (`AssertIRQSource`/`ClearIRQSource`/`TriggerNMI`),
   `Stall(int)` + `CurrentCycle()` for bus-stealing DMA, `FullState`
   snapshot/restore (`SaveFullState`/`LoadFullState`).

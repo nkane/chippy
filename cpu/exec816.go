@@ -1028,7 +1028,7 @@ func (c *CPU) step816() int {
 		c.read24(uint32(c.PBR)<<16 | uint32(c.PC))
 		c.PC++
 	case 0xCB: // WAI
-		c.Halted = true
+		c.Waiting = true
 		cyc = 4
 	case 0xDB: // STP
 		c.Halted = true

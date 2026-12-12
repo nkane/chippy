@@ -2,9 +2,12 @@ package cpu
 
 // Ticker is the optional per-instruction tick contract for peripherals
 // (or bus wrappers) that need to advance time-based state alongside
-// the CPU. Step() calls Tick on the active Bus after every instruction
-// with the cycle delta that just elapsed (base + extras + page-cross +
-// any interrupt-service cycles when the boundary serviced one).
+// the CPU. Step() calls Tick on the active Bus after every Step with the
+// cycle delta that just elapsed: an opcode (base + extras + page-cross),
+// an interrupt service, a 65816 instruction, or a WAI idle cycle (#542).
+// A Halted (self-jump or STP) Step elapses nothing and does not tick. On
+// the NES per-cycle interleave the ticks happen inside each bus access
+// instead.
 //
 // The PPU + APU in nessy (issue #182) use this to slice the CPU's
 // cycle budget into PPU dots (3 per cycle) and APU frame quarters.

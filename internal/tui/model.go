@@ -1273,6 +1273,10 @@ func (m *Model) statusAfterStep(normal string) {
 		m.Status = fmt.Sprintf("halted at $%04X", m.CPU.PC)
 		return
 	}
+	if m.CPU.Waiting {
+		m.Status = fmt.Sprintf("WAI at $%04X: waiting for interrupt (clock running)", m.CPU.PC-1)
+		return
+	}
 	if bp, ok := m.Breakpoints[m.CPU.PC]; ok && bp != nil && bp.Enabled {
 		m.Status = fmt.Sprintf("on bp $%04X", m.CPU.PC)
 		return

@@ -2,26 +2,27 @@ package cpu
 
 import "testing"
 
-// WAI ($CB) halts the CPU. Until an IRQ or NMI arrives, Step() returns 0
-// cycles and PC stays put.
-func TestCMOS_WAI_HaltsCPU(t *testing.T) {
+// WAI ($CB) puts the CPU in Waiting, not Halted: the instruction stream is
+// suspended until an IRQ or NMI, but the clock keeps running — each Step
+// burns one idle cycle (#542) so peripheral timers advance.
+func TestCMOS_WAI_WaitsWithClockRunning(t *testing.T) {
 	// WAI ; LDA #$42 — LDA must NOT execute until something wakes us.
 	c, _ := newCMOS([]byte{0xCB, 0xA9, 0x42})
 	c.Step() // WAI
-	if !c.Halted {
-		t.Fatalf("WAI should set Halted")
+	if !c.Waiting || c.Halted {
+		t.Fatalf("WAI: Waiting=%v Halted=%v, want Waiting only", c.Waiting, c.Halted)
 	}
-	if c.A != 0 {
-		t.Fatalf("pre-wake A=%02X want 0", c.A)
-	}
-	// Spin a few times — no progress while halted with no IRQ asserted.
+	before := c.Cycles
 	for i := 0; i < 5; i++ {
-		if got := c.Step(); got != 0 {
-			t.Fatalf("Step while WAI-halted returned %d cycles", got)
+		if got := c.Step(); got != 1 {
+			t.Fatalf("Step while waiting returned %d cycles, want 1", got)
 		}
 	}
+	if c.Cycles-before != 5 {
+		t.Fatalf("waiting cycles advanced %d, want 5", c.Cycles-before)
+	}
 	if c.A != 0 || c.PC != 0x8001 {
-		t.Fatalf("post-WAI-halt drift: A=%02X PC=%04X", c.A, c.PC)
+		t.Fatalf("post-WAI drift: A=%02X PC=%04X", c.A, c.PC)
 	}
 }
 
@@ -37,12 +38,12 @@ func TestCMOS_WAI_WakesOnMaskedIRQ(t *testing.T) {
 	r.Load(0x9000, []byte{0xA9, 0x55, 0x40}) // LDA #$55 ; RTI (sentinel)
 	c.Step()                                 // SEI (FlagI set)
 	c.Step()                                 // WAI
-	if !c.Halted {
-		t.Fatalf("WAI did not halt")
+	if !c.Waiting {
+		t.Fatalf("WAI did not wait")
 	}
 	c.AssertIRQ()
-	c.Step() // un-halt and run LDA #$42 (no handler dispatch — I masked)
-	if c.Halted {
+	c.Step() // wake and run LDA #$42 (no handler dispatch — I masked)
+	if c.Waiting {
 		t.Fatalf("WAI should wake on masked IRQ")
 	}
 	if c.PC != 0x8004 {
@@ -66,8 +67,8 @@ func TestCMOS_WAI_WakesAndServicesIRQ(t *testing.T) {
 	r.Load(0x9000, []byte{0xA9, 0x55, 0x40}) // LDA #$55 ; RTI
 	c.Step()                                 // CLI
 	c.Step()                                 // WAI
-	if !c.Halted {
-		t.Fatalf("WAI did not halt")
+	if !c.Waiting {
+		t.Fatalf("WAI did not wait")
 	}
 	c.AssertIRQ()
 	c.Step() // service IRQ (7 cycles, jumps to $9000)

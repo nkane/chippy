@@ -100,6 +100,12 @@ type CPU struct {
 	// Debug helpers
 	Halted bool
 
+	// Waiting is the WAI state: execution is suspended until IRQ/NMI, but the
+	// clock keeps running (Step burns one idle cycle and ticks the bus), so a
+	// peripheral timer can raise the interrupt that wakes it. Unlike Halted,
+	// debugger run loops keep stepping through it.
+	Waiting bool
+
 	// stoppedBySTP marks a CMOS STP-induced halt. STP halts until Reset —
 	// unlike a self-jump halt (clearable by any interrupt) or a WAI halt
 	// (clearable by IRQ/NMI), so Step() refuses to service interrupts while
@@ -343,6 +349,7 @@ func (c *CPU) Reset() {
 	c.PC = lo | hi<<8
 	c.Cycles = 7
 	c.Halted = false
+	c.Waiting = false
 	c.stoppedBySTP = false
 	// Mesen2 NesCpu::Reset master-clock seeding + 8-cycle reset loop.
 	// masterClock starts at cpuDivider + cpuOffset (= 12 + 0 = 12) per

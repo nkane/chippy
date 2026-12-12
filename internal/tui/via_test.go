@@ -58,3 +58,15 @@ func TestVIA_SnapshotRoundTripAndCommand(t *testing.T) {
 		t.Fatalf("PortB after restore = %02X want 42", got)
 	}
 }
+
+// A WAI-ing CPU is Waiting, not Halted: the status line says so and the
+// run keys keep working (#542).
+func TestStatusAfterStep_WAIWaiting(t *testing.T) {
+	m, _ := stateTestModel(t)
+	m.CPU.PC = 0x8001
+	m.CPU.Waiting = true
+	m.statusAfterStep("stepped")
+	if !strings.HasPrefix(m.Status, "WAI at $8000: waiting") {
+		t.Fatalf("status = %q", m.Status)
+	}
+}

@@ -26,6 +26,7 @@ type FullState struct {
 	Variant        Variant
 	Halted         bool
 	StoppedBySTP   bool
+	Waiting        bool // WAI state (#542); absent in older saves = false
 	ExtraCycles    int
 	IRQLine        bool
 	NMIPending     bool
@@ -49,6 +50,7 @@ func (c *CPU) SaveFullState() FullState {
 		Variant:      c.Variant,
 		Halted:       c.Halted,
 		StoppedBySTP: c.stoppedBySTP,
+		Waiting:      c.Waiting,
 		ExtraCycles:  c.extraCycles,
 		IRQLine:      c.irqLine,
 		NMIPending:   c.nmiPending,
@@ -79,6 +81,7 @@ func (c *CPU) LoadFullState(s FullState) {
 	c.Variant = s.Variant
 	c.Halted = s.Halted
 	c.stoppedBySTP = s.StoppedBySTP
+	c.Waiting = s.Waiting
 	c.extraCycles = s.ExtraCycles
 	c.irqLine = s.IRQLine
 	c.nmiPending = s.NMIPending

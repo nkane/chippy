@@ -11,10 +11,16 @@ import "fmt"
 // (only if FlagI is clear). Servicing an interrupt clears Halted so a
 // program spinning in a wait-loop can be woken by a peripheral.
 //
+// Every elapsed cycle reaches the bus Ticker (cpu.Ticker): opcodes,
+// interrupt service, the 65816 and WAI idle cycles (#542). The NES
+// per-cycle interleave instead ticks inside each bus access.
+//
 // CMOS halt variants:
-//   - WAI ($CB) halts the CPU until any IRQ or NMI is signalled. The wake
-//     happens even when FlagI is set: if the line is asserted but masked,
-//     execution resumes at the instruction *after* WAI (no service).
+//   - WAI ($CB) puts the CPU in Waiting (not Halted) until any IRQ or NMI
+//     is signalled. The clock keeps running: each Step burns one idle cycle
+//     so time-based peripherals advance and can raise the wake-up IRQ. The
+//     wake happens even when FlagI is set: if the line is asserted but
+//     masked, execution resumes at the instruction *after* WAI (no service).
 //   - STP ($DB) halts until external reset. Interrupts are ignored while
 //     STP-halted; the only way out is c.Reset(). stoppedBySTP gates the
 //     interrupt-service block below.
@@ -24,9 +30,9 @@ func (c *CPU) Step() int {
 		return 0
 	}
 	// WAI-wake on masked IRQ: line is asserted, FlagI prevents servicing,
-	// but WAI still un-halts so execution continues with the next opcode.
-	if c.Halted && c.irqLine && c.hasFlag(FlagI) && !c.nmiPending {
-		c.Halted = false
+	// but WAI still wakes so execution continues with the next opcode.
+	if c.Waiting && c.irqLine && c.hasFlag(FlagI) && !c.nmiPending {
+		c.Waiting = false
 	}
 	// Service pending interrupts at the boundary. An interrupt service is
 	// itself a 7-cycle operation; we do NOT also execute an instruction in
@@ -44,11 +50,11 @@ func (c *CPU) Step() int {
 	// serviceInterrupt816 pushes the current PC (the aborted instruction), so
 	// RTI re-runs it (#518).
 	if c.abortPending {
-		c.Halted = false
+		c.Halted, c.Waiting = false, false
 		c.abortPending = false
 		before := c.Cycles
 		c.serviceInterrupt816(0xFFF8, 0xFFE8)
-		return int(c.Cycles - before)
+		return c.tickBus(int(c.Cycles - before))
 	}
 
 	nmiTake := c.nmiPending
@@ -56,14 +62,14 @@ func (c *CPU) Step() int {
 		nmiTake = c.nmiDue
 	}
 	if nmiTake {
-		c.Halted = false
+		c.Halted, c.Waiting = false, false
 		if c.Tracer != nil {
 			c.Tracer.LogInterrupt(c, "NMI", VecNMI)
 		}
 		before := c.Cycles
 		c.nmiDue = false
 		c.serviceNMI()
-		return int(c.Cycles - before)
+		return c.tickBus(int(c.Cycles - before))
 	}
 	irqTake := c.irqLine && !c.hasFlag(FlagI)
 	if c.Variant == VariantNES {
@@ -72,23 +78,27 @@ func (c *CPU) Step() int {
 		irqTake = c.irqDue
 	}
 	if irqTake {
-		c.Halted = false
+		c.Halted, c.Waiting = false, false
 		if c.Tracer != nil {
 			c.Tracer.LogInterrupt(c, "IRQ", VecIRQ)
 		}
 		before := c.Cycles
 		c.irqDue = false
 		c.serviceIRQ()
-		return int(c.Cycles - before)
+		return c.tickBus(int(c.Cycles - before))
 	}
 
+	if c.Waiting {
+		c.Cycles++
+		return c.tickBus(1)
+	}
 	if c.Halted {
 		return 0
 	}
 	// The 65816 is a distinct 24-bit core (own memory, registers, addressing);
 	// it executes through step816, not the 6502 opcode table (#456).
 	if c.Variant == VariantW65816 {
-		return c.step816()
+		return c.tickBus(c.step816())
 	}
 	if c.Tracer != nil {
 		c.Tracer.LogStep(c, c.Bus)
@@ -141,6 +151,16 @@ func (c *CPU) Step() int {
 		c.Halted = true
 	}
 	return cycles
+}
+
+// tickBus hands n elapsed cycles to the bus Ticker and returns n. The NES
+// per-cycle interleave already ticked inside each bus access, so it is
+// skipped there.
+func (c *CPU) tickBus(n int) int {
+	if c.busTicker != nil && !c.nesCycle {
+		c.busTicker.Tick(n)
+	}
+	return n
 }
 
 // addrDummies issues the dummy bus cycles an addressing mode performs
@@ -560,7 +580,7 @@ func opNOP(c *CPU, addr uint16, m AddrMode) {
 // handler (if any) runs first via the normal service path on the next
 // Step(). Wake fires even when FlagI masks the IRQ — see Step()'s
 // WAI-wake-on-masked-IRQ block.
-func opWAI(c *CPU, _ uint16, _ AddrMode) { c.Halted = true }
+func opWAI(c *CPU, _ uint16, _ AddrMode) { c.Waiting = true }
 
 // opSTP (CMOS $DB) halts the CPU permanently; only Reset can clear the
 // stoppedBySTP latch. Interrupts are ignored while in STP-halt.
