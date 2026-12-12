@@ -8,10 +8,13 @@ import (
 )
 
 // defaultVerbs is the static set of prompt commands. Kept in sync with the
-// switch in runCommand. Sorted at init so completePrompt can scan linearly.
+// switch in runCommand (enforced by TestDefaultVerbs_MatchRunCommand).
+// Sorted at init so completePrompt can scan linearly.
 var defaultVerbs = func() []string {
 	v := []string{
 		"goto", "g",
+		"bank",
+		"da", "disasm",
 		"pc",
 		"run",
 		"watch", "w",
@@ -29,6 +32,7 @@ var defaultVerbs = func() []string {
 		"theme",
 		"dap",
 		"via",
+		"abort",
 		"help", "?",
 		"q", "quit",
 	}
@@ -57,6 +61,8 @@ var bpVerbs = map[string]bool{
 var verbsTakingAddr = map[string]bool{
 	"goto":    true,
 	"g":       true,
+	"da":      true,
+	"disasm":  true,
 	"pc":      true,
 	"run":     true,
 	"watch":   true,
