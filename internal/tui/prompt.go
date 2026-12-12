@@ -8,6 +8,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/nkane/chippy/peripheral"
 )
 
 // promptStyle renders the `:` line at the bottom (replaces status bar when active).
@@ -262,6 +264,11 @@ func (m *Model) runCommand(line string) string {
 		m.CPU.PC = addr
 		m.CPU.Halted = false
 		return fmt.Sprintf("PC -> $%04X", addr)
+	case "via":
+		if m.VIA == nil {
+			return "no VIA wired (start with -via $6000)"
+		}
+		return viaSummary(m.VIA)
 	case "abort":
 		if m.Banked == nil {
 			return "abort needs -cpu 65816"
@@ -852,4 +859,14 @@ func (m *Model) cmdTextSave(args []string) string {
 		return fmt.Sprintf("textsave: %v", err)
 	}
 	return fmt.Sprintf("textsave -> %s (%d bytes)", path, m.TextOut.Len())
+}
+
+// viaSummary renders the 6522's live registers on one status line, read
+// side-effect-free through Peek.
+func viaSummary(v *peripheral.VIA) string {
+	r := func(off uint16) byte { return v.Peek(v.Base + off) }
+	return fmt.Sprintf("VIA $%04X  PA=%02X/%02X PB=%02X/%02X  T1=%02X%02X(L%02X%02X) T2=%02X%02X  SR=%02X ACR=%02X PCR=%02X  IFR=%02X IER=%02X",
+		v.Base, r(0x1), r(0x3), r(0x0), r(0x2),
+		r(0x5), r(0x4), r(0x7), r(0x6), r(0x9), r(0x8),
+		r(0xA), r(0xB), r(0xC), r(0xD), r(0xE))
 }

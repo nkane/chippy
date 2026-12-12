@@ -41,9 +41,8 @@ Plenty of 6502 emulators exist. chippy's pitch is **debugger-first**:
 - **MMIO peripherals you can poke from BASIC-era ROMs.** Apple-1 style
   TextOutput at $F001 and KeyboardInput at $F004/$F005 ship out of the
   box; a 6551 ACIA (serial UART with receiver interrupts) wires in with
-  `-acia $5000` — the Ben Eater kit address. A 6522 VIA core
-  (`peripheral.VIA`: ports + DDR, T1/T2 timers, shift register, CA/CB
-  interrupts) is available to Go embedders; its `-via` flag is next (#541).
+  `-acia $5000` — the Ben Eater kit address — and a 6522 VIA (ports + DDR,
+  T1/T2 timers, shift register, CA/CB interrupts) with `-via $6000`.
 - **Real 6502 + 65C02 compliance.** Klaus Dormann's functional tests pass
   end-to-end for both variants; an exhaustive BCD sweep covers every
   ADC/SBC input combination.
@@ -185,6 +184,7 @@ Flags:
 | `-dap-attach` | — | Connect out to a remote DAP server (`tcp:HOST:PORT`). Phase A: drives the `initialize` + `attach` handshake, prints capabilities + the first events, then disconnects. The TUI does not run yet — Phase B/C (CPUSource interface + DAP-backed source) wires the remote into the live TUI in a follow-up PR. Mutually exclusive with `-rom` and `-dap`. |
 | `-text-buf-cap` | `65536` | TextOutput ($F001) buffer cap in bytes. Older bytes are evicted when full. `0` disables the bound. Dump the live buffer with `:textsave PATH`. |
 | `-acia` | _(off)_ | Map a 6551 ACIA (serial UART) at this base address, e.g. `$5000` (the Ben Eater kit convention). Receiver interrupts reach the CPU IRQ line; the Serial pane shows TX and input mode (`i`) feeds RX. Coexists with the $F001/$F004 devices. Try `-rom example/serial_echo.bin -acia '$5000'`. |
+| `-via` | _(off)_ | Map a 6522 VIA at this base address, e.g. `$6000` (the Ben Eater kit convention). Timers tick with the CPU and timer/CA/CB interrupts reach the IRQ line; `:via` dumps its registers. Try `-rom example/via_timer.bin -via '$6000' -run-on-start` (build it with `go run example/gen_via_timer.go`). |
 | `-theme` | `default` | Color palette. `default` is **Catppuccin Mocha**; flavors `mocha` / `macchiato` / `frappe` / `latte`; `neon` (the pre-Catppuccin palette); `protan` (red-green safe) / `tritan` (blue-yellow safe); `mono`. `NO_COLOR=1` env forces `mono` regardless. Switch at runtime with `:theme NAME`; the choice persists across launches. |
 | `-trace-replay` | — | Path to a prior `.trace` file. Opens the TUI in replay mode — `s` and `<` scroll through recorded frames instead of running the live CPU. The CPU register state is synced from the active frame so every panel renders as if paused at that PC. |
 | `-diff` | — | With `-trace-replay`: load a second `.trace` and mark the first cycle where the two runs diverge. Press `d` for the side-by-side view, `D` to jump both cursors to the divergence. |
