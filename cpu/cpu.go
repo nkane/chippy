@@ -100,6 +100,15 @@ type CPU struct {
 	// Debug helpers
 	Halted bool
 
+	// SelfJumpIdles makes a self-jump (`loop: jmp loop`) an idle loop instead
+	// of a halt while interrupts are enabled (FlagI clear): Step re-executes
+	// it, so its cycles keep ticking the bus and a peripheral IRQ can arrive.
+	// Hosts set it when an interrupt-capable peripheral is wired (-via,
+	// -acia). Off by default so test-ROM harnesses and the debugger still see
+	// a `jmp *` trap as Halted; with FlagI set the self-jump halts regardless,
+	// since no IRQ could leave it (#551).
+	SelfJumpIdles bool
+
 	// Waiting is the WAI state: execution is suspended until IRQ/NMI, but the
 	// clock keeps running (Step burns one idle cycle and ticks the bus), so a
 	// peripheral timer can raise the interrupt that wakes it. Unlike Halted,

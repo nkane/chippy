@@ -70,3 +70,20 @@ func TestStatusAfterStep_WAIWaiting(t *testing.T) {
 		t.Fatalf("status = %q", m.Status)
 	}
 }
+
+func TestStatusAfterStep_IdleSelfJump(t *testing.T) {
+	m, _ := stateTestModel(t)
+	m.RAM.Load(0x8010, []byte{0x4C, 0x10, 0x80}) // JMP $8010
+	m.CPU.PC = 0x8010
+	m.CPU.P &^= cpu.FlagI
+
+	m.statusAfterStep("stepped")
+	if m.Status != "stepped" {
+		t.Fatalf("without SelfJumpIdles status = %q, want plain", m.Status)
+	}
+	m.CPU.SelfJumpIdles = true
+	m.statusAfterStep("stepped")
+	if !strings.HasPrefix(m.Status, "idle loop at $8010: waiting") {
+		t.Fatalf("status = %q", m.Status)
+	}
+}

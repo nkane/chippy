@@ -1045,7 +1045,7 @@ func (c *CPU) step816() int {
 	}
 
 	// Self-jump halt heuristic (debugger), matching the 6502 cores.
-	if c.PC == startPC {
+	if c.PC == startPC && !c.selfJumpIdle() {
 		c.Halted = true
 	}
 	c.Cycles += uint64(cyc)

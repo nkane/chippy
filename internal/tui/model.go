@@ -1277,11 +1277,25 @@ func (m *Model) statusAfterStep(normal string) {
 		m.Status = fmt.Sprintf("WAI at $%04X: waiting for interrupt (clock running)", m.CPU.PC-1)
 		return
 	}
+	if m.idleSelfJump() {
+		m.Status = fmt.Sprintf("idle loop at $%04X: waiting for interrupt (clock running)", m.CPU.PC)
+		return
+	}
 	if bp, ok := m.Breakpoints[m.CPU.PC]; ok && bp != nil && bp.Enabled {
 		m.Status = fmt.Sprintf("on bp $%04X", m.CPU.PC)
 		return
 	}
 	m.Status = normal
+}
+
+// idleSelfJump reports whether PC sits on a `jmp` to itself that
+// SelfJumpIdles is keeping alive as an interrupt-driven idle loop (#551).
+func (m *Model) idleSelfJump() bool {
+	if m.RAM == nil || !m.CPU.SelfJumpIdles || m.CPU.P&cpu.FlagI != 0 {
+		return false
+	}
+	pc := m.CPU.PC
+	return m.RAM.Read(pc) == 0x4C && m.RAM.Read(pc+1) == byte(pc) && m.RAM.Read(pc+2) == byte(pc>>8)
 }
 
 // stepOver: if current opcode is JSR, run until we return.

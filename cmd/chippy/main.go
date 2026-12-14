@@ -148,6 +148,9 @@ func main() {
 	if via != nil {
 		via.SetIRQ(c)
 	}
+	// An interrupt-capable peripheral means `loop: jmp loop` is an idle loop
+	// waiting for its IRQ, not the end of the program (#551).
+	c.SelfJumpIdles = acia != nil || via != nil
 
 	tracer := cpu.NewFileTracer()
 	c.Tracer = tracer
