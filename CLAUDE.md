@@ -29,6 +29,8 @@ Every PR ships with the documentation changes its diff implies. Update **in the 
 
 A PR that adds a feature without updating its docs is incomplete. Reviewers will flag it; pre-empt by updating in the same diff.
 
+**Blog.** Every piece of work also gets a long-form post on the blog (`nkane/nkane.github.io`, Astro): `src/content/posts/YYYY-MM-DD-slug.md` with `title` / `description` / `pubDate` / `tags` frontmatter. Future-dated posts don't render, and the slug drops dots (`v1.13` → `v113` in the built URL). Ship it as a separate PR in that repo, in the retrospective style of the existing chippy / nessy posts, and link the chippy PR from the post. Each release gets its own release post.
+
 ## Quality bar (must pass before commit)
 - `go build ./...`
 - `go test -race -count=1 ./...`
