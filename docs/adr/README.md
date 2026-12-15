@@ -29,6 +29,7 @@ reversed or refined are marked *Superseded by* with a link.
 | [0014](0014-v1.11.0.md) | v1.11.0 | 2026-07-08 | 65816 hardware interrupts (native/emulation vectors, #511), remote 65816 bank reads over DAP (#510), 65816 in the WASM playground + native-mode demo (#514/#515) |
 | [0015](0015-v1.12.0.md) | v1.12.0 | 2026-07-10 | 65816 tail (epic #517) — playground bank selector (#521), pinned cross-bank disasm + `:da` (#520), hardware-interrupt per-cycle bus trace (#519) |
 | [0016](0016-v1.13.0.md) | v1.13.0 | 2026-12-11 | 65816 ABORT interrupt ($FFF8/$FFE8), boundary-recognized — closes epic #517 (#518); Catppuccin default theme; 6551 ACIA wired in (#535); 6522 VIA core (#530) + `-via` wiring (#541); Ticker on every cycle + WAI `Waiting` state (#542); Go toolchain pinned in go.mod (#547) |
+| [0017](0017-v1.14.0.md) | v1.14.0 | unreleased | Self-jump idle loops keep the clock running when a peripheral is wired (`CPU.SelfJumpIdles`, #551) |
 
 ## Conventions captured across releases
 

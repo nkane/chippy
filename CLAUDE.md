@@ -48,7 +48,7 @@ CI, Pages and release all install Go from `go.mod` (`go-version-file: go.mod`; `
 
 ## Load-bearing invariants (don't break without flagging)
 - CMOS opcode table init relies on Go `init()` lex order: `opcodes.go` < `opcodes_cmos.go` < `opcodes_illegal.go`. Renaming these files breaks the CMOS table.
-- `cpu.Step()` services interrupts at the instruction boundary, then executes one opcode. Returns total cycles (incl. branch extras via `extraCycles` and interrupt service). Every Step that elapses cycles hands them to the bus `Ticker` via `tickBus` (opcodes, interrupt service, 65816, WAI idle); the NES per-cycle path ticks per access instead. WAI sets `Waiting` (clock keeps running, 1 cycle/Step), not `Halted` — run loops must keep stepping through it.
+- `cpu.Step()` services interrupts at the instruction boundary, then executes one opcode. Returns total cycles (incl. branch extras via `extraCycles` and interrupt service). Every Step that elapses cycles hands them to the bus `Ticker` via `tickBus` (opcodes, interrupt service, 65816, WAI idle); the NES per-cycle path ticks per access instead. WAI sets `Waiting` (clock keeps running, 1 cycle/Step), not `Halted` — run loops must keep stepping through it. The self-jump → `Halted` heuristic (non-NES) is skipped when `CPU.SelfJumpIdles` is set and FlagI is clear (`cmd/chippy` sets it under `-via`/`-acia`, #551); harnesses leave it off so `jmp *` traps still halt.
 - MMIO bus chain: `CPU → tui.WBus → cpu.MMIO → cpu.RAM`. The loader and reset-vector helpers write directly to `RAM`, deliberately bypassing MMIO.
 
 ## When in doubt

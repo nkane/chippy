@@ -52,7 +52,10 @@ builds against:
 
 - `CPU` — registers (`A,X,Y,SP,P,PC,Cycles`), `Step() int`, `Reset()`,
   `Halted` (self-jump / STP: Step elapses nothing) vs `Waiting` (WAI:
-  each Step burns one idle cycle until an interrupt wakes it),
+  each Step burns one idle cycle until an interrupt wakes it);
+  `SelfJumpIdles` (off by default) turns a self-jump with FlagI clear into a
+  running idle loop instead of a halt, for hosts with an interrupt-capable
+  peripheral wired (#551),
   interrupt lines (`AssertIRQSource`/`ClearIRQSource`/`TriggerNMI`),
   `Stall(int)` + `CurrentCycle()` for bus-stealing DMA, `FullState`
   snapshot/restore (`SaveFullState`/`LoadFullState`).

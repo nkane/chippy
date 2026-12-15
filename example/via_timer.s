@@ -9,9 +9,10 @@
 ;
 ; Demonstrates: DDRB, ACR free-run mode, IER, loading T1 via T1C-L/T1C-H,
 ; acknowledging T1 by reading T1C-L, and chippy's -via wiring. The idle loop
-; is `nop / jmp` on purpose: `jmp *` trips chippy's halt heuristic (which
-; stops the clock), and `wai` is a 65C02 opcode — $CB means something else on
-; the default NMOS core. On -cpu 65c02, `wai` works here (#542).
+; is a plain `jmp *`: with a VIA (or ACIA) wired and interrupts enabled,
+; chippy treats a self-jump as an idle loop rather than a halt, so the clock
+; keeps running and T1 can interrupt it (#551). `wai` would also work on
+; -cpu 65c02 (#542); on the default NMOS core $CB is a different opcode.
 
 VIA_ORB   = $6000
 VIA_DDRB  = $6002
@@ -42,7 +43,6 @@ PERIOD    = 50000               ; T1 latch; interrupt every PERIOD+2 cycles
         sta     VIA_T1CH        ; latch high -> counter, timer starts
         cli
 idle:
-        nop
         jmp     idle
 .endproc
 

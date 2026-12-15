@@ -5,7 +5,8 @@ package cpu
 // the CPU. Step() calls Tick on the active Bus after every Step with the
 // cycle delta that just elapsed: an opcode (base + extras + page-cross),
 // an interrupt service, a 65816 instruction, or a WAI idle cycle (#542).
-// A Halted (self-jump or STP) Step elapses nothing and does not tick. On
+// A Halted (self-jump or STP) Step elapses nothing and does not tick; a
+// self-jump left running by SelfJumpIdles re-executes and ticks normally. On
 // the NES per-cycle interleave the ticks happen inside each bus access
 // instead.
 //

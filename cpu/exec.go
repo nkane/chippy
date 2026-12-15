@@ -4,7 +4,8 @@ import "fmt"
 
 // Step executes one instruction. Returns cycles consumed.
 // If the instruction is an infinite tight loop (PC unchanged afterwards) the
-// CPU is marked Halted so callers can stop free-running.
+// CPU is marked Halted so callers can stop free-running, unless
+// SelfJumpIdles is set and interrupts are enabled (an idle loop, #551).
 //
 // Pending interrupts are serviced at the instruction boundary BEFORE the
 // next opcode is fetched. NMI is checked first (always taken) then IRQ
@@ -147,10 +148,20 @@ func (c *CPU) Step() int {
 	// would stall the bus-ticker fan-out (Step returns 0 once Halted)
 	// and freeze the PPU. Skip the heuristic on VariantNES so the
 	// canonical NES idle pattern keeps the system clock running.
-	if c.PC == startPC && c.Variant != VariantNES {
+	//
+	// With SelfJumpIdles and FlagI clear the self-jump is an interrupt-driven
+	// idle loop, not a halt: leave it running so the next Step re-executes it
+	// and its cycles keep ticking peripherals (#551).
+	if c.PC == startPC && c.Variant != VariantNES && !c.selfJumpIdle() {
 		c.Halted = true
 	}
 	return cycles
+}
+
+// selfJumpIdle reports whether a self-jump should keep running as an idle
+// loop instead of halting (#551). Only reached on the self-jump path.
+func (c *CPU) selfJumpIdle() bool {
+	return c.SelfJumpIdles && c.P&FlagI == 0
 }
 
 // tickBus hands n elapsed cycles to the bus Ticker and returns n. The NES
